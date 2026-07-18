@@ -16,9 +16,24 @@ create table if not exists public.profiles (
 
 alter table public.profiles enable row level security;
 
+-- A policy on `profiles` cannot subquery `profiles` directly (Postgres
+-- raises "infinite recursion detected in policy for relation" — the
+-- subquery re-triggers this same policy on itself). Route the lookup
+-- through a SECURITY DEFINER function instead, which runs with the
+-- privileges of its owner (bypassing RLS) rather than the caller's.
+create or replace function public.get_my_partner_id()
+returns uuid
+language sql
+security definer
+set search_path = public
+stable
+as $$
+  select partner_id from public.profiles where id = auth.uid();
+$$;
+
 create policy "profiles are viewable by self or linked partner"
   on public.profiles for select
-  using (id = auth.uid() or id = (select partner_id from public.profiles where id = auth.uid()));
+  using (id = auth.uid() or id = public.get_my_partner_id());
 
 create policy "profiles are editable by self"
   on public.profiles for update
@@ -60,7 +75,7 @@ create policy "classes are viewable by owner or linked partner"
   on public.classes for select
   using (
     owner_id = auth.uid()
-    or owner_id = (select partner_id from public.profiles where id = auth.uid())
+    or owner_id = public.get_my_partner_id()
   );
 
 create policy "classes are writable by owner"
@@ -88,7 +103,7 @@ create policy "syllabi are viewable via class visibility"
     class_id in (
       select id from public.classes
       where owner_id = auth.uid()
-         or owner_id = (select partner_id from public.profiles where id = auth.uid())
+         or owner_id = public.get_my_partner_id()
     )
   );
 
@@ -126,7 +141,7 @@ create policy "reading_assignments are viewable via class visibility"
     class_id in (
       select id from public.classes
       where owner_id = auth.uid()
-         or owner_id = (select partner_id from public.profiles where id = auth.uid())
+         or owner_id = public.get_my_partner_id()
     )
   );
 
@@ -154,7 +169,7 @@ create policy "digests are viewable by author or linked partner"
   on public.digests for select
   using (
     user_id = auth.uid()
-    or user_id = (select partner_id from public.profiles where id = auth.uid())
+    or user_id = public.get_my_partner_id()
   );
 
 create policy "digests are writable by author"
@@ -175,9 +190,7 @@ create policy "syllabi files are accessible by uploader or linked partner"
     bucket_id = 'syllabi'
     and (
       (storage.foldername(name))[1] = auth.uid()::text
-      or (storage.foldername(name))[1] = (
-        select partner_id::text from public.profiles where id = auth.uid()
-      )
+      or (storage.foldername(name))[1] = public.get_my_partner_id()::text
     )
   );
 
