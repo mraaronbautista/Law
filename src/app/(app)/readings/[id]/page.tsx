@@ -33,7 +33,7 @@ export default async function ReadingPage({ params }: { params: Promise<{ id: st
         </p>
       </div>
 
-      {resolved.type === "case" && <CaseView reading={resolved} />}
+      {resolved.type === "case" && <CaseView reading={resolved} readingId={id} />}
       {(resolved.type === "book_chapter" || resolved.type === "article") && (
         <BookView title={resolved.title} />
       )}
@@ -43,8 +43,10 @@ export default async function ReadingPage({ params }: { params: Promise<{ id: st
 
 function CaseView({
   reading,
+  readingId,
 }: {
   reading: { status: string; resolved_text: string | null; resolved_source_url: string | null; citation: string | null };
+  readingId: string;
 }) {
   if (reading.status !== "case_found" || !reading.resolved_text) {
     return (
@@ -86,7 +88,12 @@ function CaseView({
         >
           View on CourtListener
         </a>
-        <PrintButton />
+        <div className="flex items-center gap-3 print:hidden">
+          <Link href={`/readings/${readingId}/digest`} className="text-sm underline">
+            Write a digest
+          </Link>
+          <PrintButton />
+        </div>
       </div>
       <article className="whitespace-pre-wrap rounded-lg border border-black/10 bg-white p-6 font-serif text-sm leading-relaxed dark:border-white/10 dark:bg-black/20 print:border-none">
         {reading.resolved_text}
