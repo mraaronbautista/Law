@@ -8,6 +8,7 @@ const PROTECTED_PREFIXES = [
   "/digests",
   "/classes",
   "/account",
+  "/calendar",
 ];
 
 export async function proxy(request: NextRequest) {

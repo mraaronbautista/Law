@@ -5,6 +5,7 @@ import { signOut } from "@/lib/actions/auth";
 
 const NAV_LINKS = [
   { href: "/dashboard", label: "Dashboard" },
+  { href: "/calendar", label: "Calendar" },
   { href: "/classes/new", label: "Add class" },
   { href: "/digests", label: "Digests" },
   { href: "/account", label: "Account" },

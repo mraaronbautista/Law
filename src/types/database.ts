@@ -1,5 +1,6 @@
 export type ReadingType = "case" | "book_chapter" | "article";
 export type ReadingStatus = "unresolved" | "case_found" | "link_found";
+export type EventType = "exam" | "deadline" | "appointment" | "other";
 
 // Note: these are `type` aliases, not `interface`s, on purpose. Interfaces
 // don't get the implicit index signature that `Record<string, unknown>`
@@ -63,6 +64,34 @@ type DigestsRow = {
   ai_feedback: string | null;
   created_at: string;
   updated_at: string;
+};
+
+type EventsRow = {
+  id: string;
+  owner_id: string;
+  title: string;
+  description: string | null;
+  start_at: string;
+  end_at: string | null;
+  all_day: boolean;
+  type: EventType;
+  created_at: string;
+};
+
+export type HabitsRow = {
+  id: string;
+  owner_id: string;
+  name: string;
+  days_of_week: number[];
+  archived_at: string | null;
+  created_at: string;
+};
+
+type HabitCompletionsRow = {
+  id: string;
+  habit_id: string;
+  completed_date: string;
+  completed_at: string;
 };
 
 export interface Database {
@@ -148,12 +177,55 @@ export interface Database {
           },
         ];
       };
+      events: {
+        Row: EventsRow;
+        Insert: Partial<EventsRow> & { owner_id: string; title: string; start_at: string };
+        Update: Partial<EventsRow>;
+        Relationships: [
+          {
+            foreignKeyName: "events_owner_id_fkey";
+            columns: ["owner_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      habits: {
+        Row: HabitsRow;
+        Insert: Partial<HabitsRow> & { owner_id: string; name: string };
+        Update: Partial<HabitsRow>;
+        Relationships: [
+          {
+            foreignKeyName: "habits_owner_id_fkey";
+            columns: ["owner_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      habit_completions: {
+        Row: HabitCompletionsRow;
+        Insert: Partial<HabitCompletionsRow> & { habit_id: string; completed_date: string };
+        Update: Partial<HabitCompletionsRow>;
+        Relationships: [
+          {
+            foreignKeyName: "habit_completions_habit_id_fkey";
+            columns: ["habit_id"];
+            isOneToOne: false;
+            referencedRelation: "habits";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Views: Record<never, never>;
     Functions: Record<never, never>;
     Enums: {
       reading_type: ReadingType;
       reading_status: ReadingStatus;
+      event_type: EventType;
     };
     CompositeTypes: Record<never, never>;
   };
