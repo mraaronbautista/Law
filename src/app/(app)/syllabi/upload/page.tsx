@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { getCurrentUserContext } from "@/lib/data/profile";
 import { UploadSyllabusForm } from "@/components/syllabi/UploadSyllabusForm";
 
 export default async function UploadSyllabusPage({
@@ -8,15 +9,13 @@ export default async function UploadSyllabusPage({
   searchParams: Promise<{ classId?: string }>;
 }) {
   const { classId } = await searchParams;
+  const ctx = await getCurrentUserContext();
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
 
   const { data: classes } = await supabase
     .from("classes")
     .select("id, name")
-    .eq("owner_id", user?.id ?? "")
+    .eq("owner_id", ctx?.userId ?? "")
     .order("name");
 
   return (

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getCurrentUserContext } from "@/lib/data/profile";
 import { DigestForm, RequestFeedbackButton } from "@/components/digests/DigestForm";
 
 export default async function DigestPage({
@@ -14,10 +15,8 @@ export default async function DigestPage({
   const { digestId } = await searchParams;
   const supabase = await createClient();
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return null;
+  const ctx = await getCurrentUserContext();
+  if (!ctx) return null;
 
   const { data: reading } = await supabase
     .from("reading_assignments")
@@ -35,10 +34,10 @@ export default async function DigestPage({
         .from("digests")
         .select("id, user_id, content, ai_feedback, updated_at")
         .eq("reading_assignment_id", id)
-        .eq("user_id", user.id);
+        .eq("user_id", ctx.userId);
 
   const { data: digest } = await digestQuery.maybeSingle();
-  const isOwner = !digest || digest.user_id === user.id;
+  const isOwner = !digest || digest.user_id === ctx.userId;
 
   return (
     <div className="flex flex-col gap-6">
